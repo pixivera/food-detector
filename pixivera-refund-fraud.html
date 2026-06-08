@@ -1,0 +1,1514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Stop Refund Photo Fraud | Pixivera for Delivery Platforms</title>
+
+<meta name="description" content="Pixivera detects recycled, AI-generated, and manipulated photos used to claim fraudulent refunds on food delivery platforms.">
+
+<link rel="canonical" href="https://pixivera.com/refund-fraud-detection.html">
+<meta name="robots" content="index, follow">
+
+<meta property="og:title" content="Stop Refund Photo Fraud | Pixivera">
+<meta property="og:description" content="AI-powered photo fraud detection for delivery platforms. Catch recycled, fake, and manipulated refund images in real time.">
+<meta property="og:image" content="https://pixivera.com/logo.png">
+<meta property="og:url" content="https://pixivera.com/refund-fraud-detection.html">
+<meta property="og:type" content="website">
+
+<link rel="icon" href="https://pixivera.com/favicon.png">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+
+<style>
+:root {
+  --bg: #04080f;
+  --bg2: #080e1c;
+  --card: rgba(10, 17, 34, 0.80);
+  --line: rgba(255,255,255,.08);
+  --text: #f0f4ff;
+  --muted: #8896b3;
+  --soft: #5e6f8a;
+  --red: #c0142a;
+  --red-glow: rgba(192,20,42,0.20);
+  --amber: #f59e0b;
+  --green: #10b981;
+  --blue: #38bdf8;
+  --violet: #7c3aed;
+  --radius: 20px;
+  --shadow: 0 24px 64px rgba(0,0,0,.5);
+  --neon: #00c8ff;
+  --neon-glow: rgba(0, 200, 255, 0.30);
+  --font-display: 'Outfit', sans-serif;
+  --font-body: 'Inter', sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 15px;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.6;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Grain overlay */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.45;
+}
+
+a { color: var(--blue); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+.container {
+  width: min(1100px, calc(100% - 32px));
+  margin: 0 auto;
+  position: relative;
+  z-index: 1;
+}
+
+/* ─── TOPBAR ─── */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  backdrop-filter: blur(18px) saturate(1.4);
+  background: rgba(4, 8, 15, 0.82);
+  border-bottom: 1px solid var(--line);
+}
+
+.topbar-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 14px 0;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: #fff;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: -.2px;
+}
+
+.brand img {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+}
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.topbar-right a {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.btn-top {
+  background: var(--neon);
+  color: #020a14 !important;
+  font-weight: 700;
+  font-size: 13px;
+  padding: 9px 18px;
+  border-radius: 10px;
+  font-family: var(--font-display);
+  transition: .2s;
+  box-shadow: 0 0 18px var(--neon-glow), 0 4px 16px rgba(0,200,255,.2);
+  letter-spacing: .1px;
+}
+
+.btn-top:hover {
+  transform: translateY(-1px);
+  text-decoration: none !important;
+  box-shadow: 0 0 30px rgba(0,200,255,.5), 0 8px 24px rgba(0,200,255,.25);
+}
+
+/* ─── AMBIENT BG ─── */
+.ambient {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.ambient-blob {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(100px);
+  opacity: 0.12;
+}
+
+.ambient-blob-1 {
+  width: 700px;
+  height: 700px;
+  background: radial-gradient(circle, #c0142a, transparent 70%);
+  top: -200px;
+  left: -200px;
+  animation: drift1 18s ease-in-out infinite alternate;
+}
+
+.ambient-blob-2 {
+  width: 500px;
+  height: 500px;
+  background: radial-gradient(circle, #7c3aed, transparent 70%);
+  top: 100px;
+  right: -150px;
+  animation: drift2 22s ease-in-out infinite alternate;
+}
+
+.ambient-blob-3 {
+  width: 400px;
+  height: 400px;
+  background: radial-gradient(circle, #f59e0b, transparent 70%);
+  bottom: 200px;
+  left: 30%;
+  animation: drift1 26s ease-in-out infinite alternate-reverse;
+}
+
+@keyframes drift1 {
+  from { transform: translate(0, 0) scale(1); }
+  to { transform: translate(60px, 40px) scale(1.08); }
+}
+
+@keyframes drift2 {
+  from { transform: translate(0, 0) scale(1); }
+  to { transform: translate(-40px, 60px) scale(1.05); }
+}
+
+/* ─── HERO ─── */
+.hero {
+  padding: 80px 0 20px;
+}
+
+.platform-badges {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 22px;
+  flex-wrap: wrap;
+}
+
+.platform-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  font-family: var(--font-display);
+  letter-spacing: .5px;
+  text-transform: uppercase;
+}
+
+.platform-badge.glovo {
+  background: rgba(255, 193, 7, 0.12);
+  border: 1px solid rgba(255, 193, 7, 0.3);
+  color: #ffd54f;
+}
+
+.platform-badge.uber {
+  background: rgba(255,255,255, 0.06);
+  border: 1px solid rgba(255,255,255, 0.15);
+  color: #e0e0e0;
+}
+
+.platform-badge.demo {
+  background: rgba(255, 61, 90, 0.12);
+  border: 1px solid rgba(255, 61, 90, 0.3);
+  color: #e05060;
+}
+
+.hero-grid {
+  display: grid;
+  grid-template-columns: 1.1fr .9fr;
+  gap: 40px;
+  align-items: start;
+}
+
+.hero-eyebrow {
+  font-family: var(--font-display);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  color: var(--red);
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hero-eyebrow::before {
+  content: "";
+  display: block;
+  width: 24px;
+  height: 2px;
+  background: var(--red);
+}
+
+h1 {
+  font-family: var(--font-display);
+  font-size: clamp(30px, 4.2vw, 52px);
+  font-weight: 700;
+  line-height: 1.06;
+  margin: 0 0 18px;
+  letter-spacing: -1.5px;
+}
+
+h1 .accent {
+  color: var(--red);
+  position: relative;
+}
+
+h1 .accent::after {
+  content: "";
+  position: absolute;
+  bottom: 2px;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--red);
+  opacity: .35;
+  border-radius: 2px;
+}
+
+.hero-sub {
+  font-size: 15px;
+  color: var(--muted);
+  margin: 0 0 28px;
+  max-width: 560px;
+  font-weight: 300;
+  line-height: 1.75;
+}
+
+.cta-row {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 32px;
+}
+
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 13px 24px;
+  background: var(--neon);
+  color: #020a14;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 14px;
+  border-radius: 11px;
+  transition: .2s;
+  box-shadow: 0 0 20px var(--neon-glow), 0 6px 20px rgba(0,200,255,.2);
+  letter-spacing: .1px;
+}
+
+.btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0 36px rgba(0,200,255,.55), 0 10px 30px rgba(0,200,255,.25);
+  text-decoration: none;
+  color: #020a14;
+}
+
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 13px 22px;
+  background: rgba(255,255,255,.04);
+  color: var(--text);
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: 14px;
+  border-radius: 11px;
+  border: 1px solid rgba(255,255,255,.1);
+  transition: .2s;
+}
+
+.btn-secondary:hover {
+  background: rgba(255,255,255,.07);
+  text-decoration: none;
+  color: var(--text);
+}
+
+.stat-row {
+  display: flex;
+  gap: 32px;
+  flex-wrap: wrap;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.stat-val {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 700;
+  color: #fff;
+  letter-spacing: -.8px;
+}
+
+.stat-val .unit {
+  font-size: 16px;
+  color: var(--red);
+}
+
+.stat-label {
+  font-size: 13px;
+  color: var(--soft);
+  font-weight: 400;
+}
+
+/* ─── HERO RIGHT — FRAUD CARD ─── */
+.fraud-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  overflow: hidden;
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(20px);
+}
+
+.fraud-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--line);
+  background: rgba(192,20,42,.04);
+}
+
+.fraud-header-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.fraud-header-icon {
+  width: 34px;
+  height: 34px;
+  background: rgba(192,20,42,.15);
+  border: 1px solid rgba(192,20,42,.3);
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+}
+
+.fraud-header-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 14px;
+}
+
+.fraud-header-sub {
+  font-size: 12px;
+  color: var(--soft);
+}
+
+.alert-pill {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(192,20,42,.15);
+  border: 1px solid rgba(192,20,42,.35);
+  color: #e05060;
+  font-size: 11px;
+  font-weight: 700;
+  font-family: var(--font-display);
+  letter-spacing: .5px;
+  text-transform: uppercase;
+  padding: 5px 10px;
+  border-radius: 999px;
+}
+
+.alert-dot {
+  width: 6px;
+  height: 6px;
+  background: var(--red);
+  border-radius: 50%;
+  animation: pulse 1.5s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: .5; transform: scale(.7); }
+}
+
+.fraud-image-area {
+  position: relative;
+  background: #080e1a;
+  height: 200px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.fraud-image-area .img-placeholder {
+  width: 100%;
+  height: 100%;
+  background:
+    linear-gradient(135deg, rgba(192,20,42,.06) 0%, rgba(124,58,237,.06) 100%),
+    repeating-linear-gradient(
+      45deg,
+      rgba(255,255,255,.02) 0px,
+      rgba(255,255,255,.02) 1px,
+      transparent 1px,
+      transparent 12px
+    );
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.fraud-image-area .img-label {
+  font-family: var(--font-display);
+  font-size: 13px;
+  color: var(--soft);
+  font-weight: 600;
+}
+
+.fraud-scan-line {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--red), transparent);
+  animation: scanline 2.8s linear infinite;
+}
+
+@keyframes scanline {
+  0% { top: 0; }
+  100% { top: 100%; }
+}
+
+.fraud-corners span {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  border-color: var(--red);
+  border-style: solid;
+  opacity: .8;
+}
+
+.fraud-corners span:nth-child(1) { top: 12px; left: 12px; border-width: 2px 0 0 2px; }
+.fraud-corners span:nth-child(2) { top: 12px; right: 12px; border-width: 2px 2px 0 0; }
+.fraud-corners span:nth-child(3) { bottom: 12px; left: 12px; border-width: 0 0 2px 2px; }
+.fraud-corners span:nth-child(4) { bottom: 12px; right: 12px; border-width: 0 2px 2px 0; }
+
+.fraud-results {
+  padding: 18px;
+  display: grid;
+  gap: 11px;
+}
+
+.result-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+  align-items: center;
+}
+
+.result-label {
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.result-val {
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 6px;
+}
+
+.result-val.danger {
+  background: rgba(192,20,42,.15);
+  color: #e05060;
+  border: 1px solid rgba(192,20,42,.25);
+}
+
+.result-val.warn {
+  background: rgba(245,158,11,.12);
+  color: #fbbf24;
+  border: 1px solid rgba(245,158,11,.25);
+}
+
+.result-val.ok {
+  background: rgba(16,185,129,.1);
+  color: #34d399;
+  border: 1px solid rgba(16,185,129,.2);
+}
+
+.bar-row {
+  grid-column: 1 / -1;
+  height: 5px;
+  background: rgba(255,255,255,.06);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.bar-fill {
+  height: 100%;
+  border-radius: 999px;
+}
+
+.verdict-strip {
+  margin: 0 18px 18px;
+  background: rgba(192,20,42,.1);
+  border: 1px solid rgba(192,20,42,.25);
+  border-radius: 12px;
+  padding: 13px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.verdict-icon {
+  font-size: 22px;
+  flex-shrink: 0;
+}
+
+.verdict-text {
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+  color: #e05060;
+  line-height: 1.4;
+}
+
+.verdict-sub {
+  font-size: 12px;
+  color: var(--soft);
+  font-weight: 400;
+}
+
+/* ─── SECTION COMMONS ─── */
+.section { padding: 60px 0; }
+
+.section-eyebrow {
+  font-family: var(--font-display);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  color: var(--red);
+  margin-bottom: 10px;
+}
+
+.section-title {
+  font-family: var(--font-display);
+  font-size: clamp(24px, 3vw, 36px);
+  font-weight: 700;
+  letter-spacing: -0.8px;
+  margin: 0 0 12px;
+  line-height: 1.12;
+}
+
+.section-lead {
+  font-size: 15px;
+  color: var(--muted);
+  max-width: 640px;
+  margin: 0 0 32px;
+  font-weight: 300;
+  line-height: 1.75;
+}
+
+/* ─── VIDEO SECTION ─── */
+.video-section {
+  padding: 40px 0 60px;
+}
+
+.video-wrap {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 28px;
+  overflow: hidden;
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(20px);
+  position: relative;
+}
+
+.video-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 24px;
+  border-bottom: 1px solid var(--line);
+}
+
+.video-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.video-title-icon {
+  width: 32px;
+  height: 32px;
+  background: rgba(192,20,42,.15);
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+}
+
+.live-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(192,20,42,.12);
+  border: 1px solid rgba(192,20,42,.3);
+  color: #e05060;
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  padding: 5px 12px;
+  border-radius: 999px;
+}
+
+.video-player-area {
+  background: #020408;
+  aspect-ratio: 16 / 9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.video-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  z-index: 2;
+}
+
+.video-placeholder-icon {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: rgba(192,20,42,.15);
+  border: 2px solid rgba(192,20,42,.35);
+  display: grid;
+  place-items: center;
+  font-size: 28px;
+  cursor: pointer;
+  transition: .25s;
+  position: relative;
+}
+
+.video-placeholder-icon::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+  border: 1px solid rgba(192,20,42,.15);
+  animation: ring-pulse 2s ease-out infinite;
+}
+
+@keyframes ring-pulse {
+  0% { transform: scale(1); opacity: .7; }
+  100% { transform: scale(1.6); opacity: 0; }
+}
+
+.video-placeholder-icon:hover {
+  background: rgba(192,20,42,.25);
+  transform: scale(1.08);
+}
+
+.video-placeholder-text {
+  font-family: var(--font-display);
+  font-size: 15px;
+  color: var(--muted);
+  font-weight: 500;
+  text-align: center;
+}
+
+.video-placeholder-sub {
+  font-size: 13px;
+  color: var(--soft);
+  margin-top: -8px;
+}
+
+.video-bg-grid {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(192,20,42,.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(192,20,42,.04) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+/* You'll replace this div with your actual <video> or iframe */
+.video-embed-slot {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+}
+
+.video-embed-slot video,
+.video-embed-slot iframe {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border: none;
+}
+
+.video-footer {
+  padding: 16px 24px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.video-footer-note {
+  font-size: 14px;
+  color: var(--soft);
+}
+
+/* ─── HOW IT WORKS ─── */
+.steps-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+}
+
+.step-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 26px;
+  position: relative;
+  overflow: hidden;
+  transition: .25s;
+}
+
+.step-card:hover {
+  border-color: rgba(192,20,42,.25);
+  transform: translateY(-3px);
+}
+
+.step-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 30% 0%, rgba(192,20,42,.06), transparent 55%);
+  pointer-events: none;
+}
+
+.step-num {
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: var(--red);
+  text-transform: uppercase;
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.step-num::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: rgba(192,20,42,.2);
+}
+
+.step-icon {
+  font-size: 28px;
+  margin-bottom: 12px;
+}
+
+.step-card h3 {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 600;
+  margin: 0 0 8px;
+  letter-spacing: -.2px;
+}
+
+.step-card p {
+  color: var(--muted);
+  font-size: 14px;
+  margin: 0;
+  line-height: 1.65;
+  font-weight: 300;
+}
+
+/* ─── FRAUD TYPES ─── */
+.types-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+}
+
+.type-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 22px;
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  transition: .2s;
+}
+
+.type-card:hover {
+  border-color: rgba(192,20,42,.2);
+}
+
+.type-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+  flex-shrink: 0;
+  background: rgba(192,20,42,.1);
+  border: 1px solid rgba(192,20,42,.2);
+}
+
+.type-body h3 {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0 0 5px;
+  letter-spacing: -.1px;
+}
+
+.type-body p {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0;
+  font-weight: 300;
+  line-height: 1.6;
+}
+
+/* ─── IMPACT STRIP ─── */
+.impact-strip {
+  padding: 40px 0;
+  background: rgba(192,20,42,.04);
+  border-top: 1px solid rgba(192,20,42,.1);
+  border-bottom: 1px solid rgba(192,20,42,.1);
+}
+
+.impact-inner {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 32px;
+  text-align: center;
+}
+
+.impact-val {
+  font-family: var(--font-display);
+  font-size: 36px;
+  font-weight: 700;
+  color: #fff;
+  letter-spacing: -1.5px;
+  line-height: 1;
+  margin-bottom: 6px;
+}
+
+.impact-val span {
+  color: var(--red);
+}
+
+.impact-label {
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 300;
+}
+
+/* ─── CTA SECTION ─── */
+.cta-section {
+  padding: 70px 0 80px;
+  text-align: center;
+}
+
+.cta-card {
+  background: var(--card);
+  border: 1px solid rgba(192,20,42,.15);
+  border-radius: 28px;
+  padding: 56px 48px;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 32px 80px rgba(192,20,42,.08);
+}
+
+.cta-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(192,20,42,.12), transparent 50%),
+    radial-gradient(circle at 80% 80%, rgba(124,58,237,.08), transparent 40%);
+  pointer-events: none;
+}
+
+.cta-card h2 {
+  font-family: var(--font-display);
+  font-size: clamp(26px, 3.5vw, 42px);
+  font-weight: 700;
+  letter-spacing: -1px;
+  margin: 0 0 14px;
+  position: relative;
+}
+
+.cta-card p {
+  font-size: 15px;
+  color: var(--muted);
+  max-width: 500px;
+  margin: 0 auto 28px;
+  font-weight: 300;
+  line-height: 1.7;
+  position: relative;
+}
+
+.cta-buttons {
+  display: flex;
+  gap: 14px;
+  justify-content: center;
+  flex-wrap: wrap;
+  position: relative;
+}
+
+.btn-large {
+  padding: 15px 30px;
+  font-size: 15px;
+}
+
+/* ─── FAQ ─── */
+.faq-grid {
+  display: grid;
+  gap: 12px;
+}
+
+.faq-item {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 22px 24px;
+  cursor: pointer;
+  transition: .2s;
+}
+
+.faq-item:hover {
+  border-color: rgba(192,20,42,.2);
+}
+
+.faq-item h3 {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0 0 8px;
+  letter-spacing: -.1px;
+}
+
+.faq-item p {
+  color: var(--muted);
+  font-size: 14px;
+  margin: 0;
+  font-weight: 300;
+  line-height: 1.7;
+}
+
+/* ─── FOOTER ─── */
+footer {
+  border-top: 1px solid var(--line);
+  background: rgba(4, 8, 15, .6);
+}
+
+.footer-inner {
+  padding: 28px 0 36px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  color: var(--soft);
+  font-size: 14px;
+}
+
+.footer-links {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.footer-links a {
+  color: var(--soft);
+  font-size: 14px;
+}
+
+.footer-links a:hover {
+  color: var(--muted);
+}
+
+/* ─── RESPONSIVE ─── */
+@media (max-width: 900px) {
+  .hero-grid,
+  .steps-grid,
+  .types-grid,
+  .impact-inner {
+    grid-template-columns: 1fr;
+  }
+
+  .impact-inner {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .hero { padding-top: 52px; }
+
+  .topbar-inner { flex-direction: column; align-items: flex-start; }
+
+  .cta-card { padding: 36px 24px; }
+}
+</style>
+
+</head>
+<body>
+
+<div class="ambient" aria-hidden="true">
+  <div class="ambient-blob ambient-blob-1"></div>
+  <div class="ambient-blob ambient-blob-2"></div>
+  <div class="ambient-blob ambient-blob-3"></div>
+</div>
+
+<!-- TOPBAR -->
+<header class="topbar">
+  <div class="container topbar-inner">
+    <a href="https://www.pixivera.com" class="brand">
+      <img src="https://www.pixivera.com/logo.png" alt="Pixivera logo" />
+      Pixivera
+    </a>
+
+    <div class="topbar-right">
+      <a href="https://www.pixivera.com">Home</a>
+      <a href="https://www.pixivera.com">AI Detector</a>
+      <a href="https://www.pixivera.com">Deepfake Check</a>
+      <a href="https://www.pixivera.com" class="btn-top">Try Pixivera Free →</a>
+    </div>
+  </div>
+</header>
+
+<main>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="container">
+      <div class="platform-badges">
+        <span class="platform-badge demo">Live Demo</span>
+      </div>
+
+      <div class="hero-grid">
+        <div>
+          <div class="hero-eyebrow">Refund Fraud Detection</div>
+
+          <h1>Stop <span class="accent">Fake Photo</span> Refund Abuse</h1>
+
+          <p class="hero-sub">
+            Customers are submitting recycled, AI-generated, and manipulated photos
+            to claim fraudulent refunds on delivery platforms.
+            Pixivera detects them in real time — before your operations team
+            even opens the ticket.
+          </p>
+
+          <div class="cta-row">
+            <a class="btn-primary" href="https://www.pixivera.com">
+              🔍 Try Pixivera Now
+            </a>
+            <a class="btn-secondary" href="#demo-video">
+              ▶ Watch Demo
+            </a>
+          </div>
+
+          <div class="stat-row">
+            <div class="stat">
+              <div class="stat-val">94<span class="unit">%</span></div>
+              <div class="stat-label">Detection accuracy</div>
+            </div>
+            <div class="stat">
+              <div class="stat-val">&lt;30<span class="unit">s</span></div>
+              <div class="stat-label">Analysis per image</div>
+            </div>
+            <div class="stat">
+              <div class="stat-val">4<span class="unit">x</span></div>
+              <div class="stat-label">Fraud types detected</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Fraud Analysis Card -->
+        <div class="fraud-card">
+          <div class="fraud-card-header">
+            <div class="fraud-header-left">
+              <div class="fraud-header-icon">⚠️</div>
+              <div>
+                <div class="fraud-header-title">Refund Photo Analysis</div>
+                <div class="fraud-header-sub">Order #UE-482910 · 14 Jun 2026</div>
+              </div>
+            </div>
+            <div class="alert-pill">
+              <span class="alert-dot"></span>
+              FRAUD ALERT
+            </div>
+          </div>
+
+          <div class="fraud-image-area">
+            <img src="https://i.ibb.co/cpC38vJ/Capture-d-cran-2026-06-08-14-17-01.png" alt="Refund photo submitted by customer" style="width:100%;height:100%;object-fit:cover;display:block;opacity:.92;" />
+            <div class="fraud-scan-line"></div>
+            <div class="fraud-corners">
+              <span></span><span></span><span></span><span></span>
+            </div>
+          </div>
+
+          <div class="fraud-results">
+            <div class="result-row">
+              <span class="result-label">Recycled / Reused Photo</span>
+              <span class="result-val danger">CONFIRMED</span>
+              <div class="bar-row">
+                <div class="bar-fill" style="width:96%; background:linear-gradient(90deg,#c0142a,#d63a50)"></div>
+              </div>
+            </div>
+
+            <div class="result-row">
+              <span class="result-label">AI-Generated Image</span>
+              <span class="result-val warn">POSSIBLE</span>
+              <div class="bar-row">
+                <div class="bar-fill" style="width:62%; background:linear-gradient(90deg,#f59e0b,#fbbf24)"></div>
+              </div>
+            </div>
+
+            <div class="result-row">
+              <span class="result-label">Photo Manipulation</span>
+              <span class="result-val danger">HIGH RISK</span>
+              <div class="bar-row">
+                <div class="bar-fill" style="width:84%; background:linear-gradient(90deg,#c0142a,#a855f7)"></div>
+              </div>
+            </div>
+
+            <div class="result-row">
+              <span class="result-label">Metadata Integrity</span>
+              <span class="result-val danger">STRIPPED</span>
+              <div class="bar-row">
+                <div class="bar-fill" style="width:5%; background: #c0142a"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="verdict-strip">
+            <div class="verdict-icon">🚫</div>
+            <div>
+              <div class="verdict-text">Refund Request — Reject</div>
+              <div class="verdict-sub">Photo does not match current order. Previously used in 3 other claims.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- IMPACT NUMBERS -->
+  <section class="impact-strip">
+    <div class="container">
+      <div class="impact-inner">
+        <div>
+          <div class="impact-val">€12<span>M</span></div>
+          <div class="impact-label">Lost to refund fraud yearly per major platform</div>
+        </div>
+        <div>
+          <div class="impact-val">38<span>%</span></div>
+          <div class="impact-label">Refund claims contain suspicious photos</div>
+        </div>
+        <div>
+          <div class="impact-val">30<span>s</span></div>
+          <div class="impact-label">Maximum analysis time per image</div>
+        </div>
+        <div>
+          <div class="impact-val">94<span>%</span></div>
+          <div class="impact-label">Confirmed fraud catch rate in tests</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIDEO DEMO -->
+  <section class="video-section" id="demo-video">
+    <div class="container">
+      <div class="section-eyebrow">Product Demo</div>
+      <h2 class="section-title">See It in Action</h2>
+      <p class="section-lead">
+        Watch how Pixivera analyzes a submitted refund photo and flags recycled, AI-generated,
+        or manipulated images in real time.
+      </p>
+
+      <div class="video-wrap">
+        <div class="video-header">
+          <div class="video-title">
+            <div class="video-title-icon">🎬</div>
+            Pixivera — Refund Fraud Detection Walkthrough
+          </div>
+          <div class="live-badge">
+            <span class="alert-dot"></span>
+            DEMO
+          </div>
+        </div>
+
+        <!-- ════════════════════════════════════════════════════════════
+             VIDEO SLOT — Replace this entire block with your <video>
+             tag or <iframe> once you have the file.
+             Example:
+               <video controls poster="thumbnail.jpg">
+                 <source src="demo.mp4" type="video/mp4">
+               </video>
+             Or for Loom / Vimeo:
+               <iframe src="https://..." allowfullscreen></iframe>
+        ═══════════════════════════════════════════════════════════════ -->
+        <div class="video-player-area" style="background:#000;">
+          <video controls style="width:100%;height:100%;object-fit:contain;display:block;">
+            <source src="https://www.image2url.com/r2/default/videos/1780918575081-5c3b6d42-2cef-4b86-9672-680480f82fee.mov" type="video/mp4">
+          </video>
+        </div>
+        <!-- END VIDEO SLOT -->
+
+        <div class="video-footer">
+          <div class="video-footer-note">
+            🔐 Confidential demo — for delivery platform partners only
+          </div>
+          <a class="btn-secondary" href="https://www.pixivera.com" style="padding:10px 18px;font-size:14px;">
+            Explore Full Platform →
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS -->
+  <section class="section" id="how-it-works">
+    <div class="container">
+      <div class="section-eyebrow">How It Works</div>
+      <h2 class="section-title">3-Step Fraud Detection</h2>
+      <p class="section-lead">
+        Pixivera plugs into your refund workflow. Every photo submitted by a customer
+        is analyzed before a human agent even looks at it.
+      </p>
+
+      <div class="steps-grid">
+        <div class="step-card">
+          <div class="step-num">Step 01</div>
+          <div class="step-icon">📤</div>
+          <h3>Customer Submits Photo</h3>
+          <p>
+            A refund photo is submitted through your app — wrong item, missing order,
+            damaged packaging, or poor quality claim.
+          </p>
+        </div>
+
+        <div class="step-card">
+          <div class="step-num">Step 02</div>
+          <div class="step-icon">🔬</div>
+          <h3>Pixivera Analyzes It</h3>
+          <p>
+            Pixivera scans for recycled photos, AI generation, metadata tampering,
+            deepfake manipulation, and cross-order duplication.
+          </p>
+        </div>
+
+        <div class="step-card">
+          <div class="step-num">Step 03</div>
+          <div class="step-icon">✅</div>
+          <h3>Instant Verdict Returned</h3>
+          <p>
+            A fraud risk score and verdict (Approve / Review / Reject) is returned
+            in under 30 seconds to your operations dashboard.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FRAUD TYPES -->
+  <section class="section" style="padding-top:0">
+    <div class="container">
+      <div class="section-eyebrow">What We Detect</div>
+      <h2 class="section-title">4 Types of Refund Photo Fraud</h2>
+      <p class="section-lead">
+        Fraudsters use multiple tactics. Pixivera is trained to catch all of them.
+      </p>
+
+      <div class="types-grid">
+        <div class="type-card">
+          <div class="type-icon">♻️</div>
+          <div class="type-body">
+            <h3>Recycled Photos</h3>
+            <p>
+              The same photo reused across multiple refund requests —
+              from the same account or different ones on the same platform.
+            </p>
+          </div>
+        </div>
+
+        <div class="type-card">
+          <div class="type-icon">🤖</div>
+          <div class="type-body">
+            <h3>AI-Generated Images</h3>
+            <p>
+              Photos of food, packaging, or receipts that were never real —
+              synthetically created by AI tools like Midjourney or DALL·E.
+            </p>
+          </div>
+        </div>
+
+        <div class="type-card">
+          <div class="type-icon">✂️</div>
+          <div class="type-body">
+            <h3>Edited & Manipulated Photos</h3>
+            <p>
+              Real photos that have been digitally altered — labels changed,
+              expiry dates forged, damage faked, or receipt numbers cloned.
+            </p>
+          </div>
+        </div>
+
+        <div class="type-card">
+          <div class="type-icon">📷</div>
+          <div class="type-body">
+            <h3>Stock & Internet Photos</h3>
+            <p>
+              Images downloaded from Google or stock libraries
+              and passed off as personal documentation of a delivery issue.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="section" style="padding-top:0">
+    <div class="container">
+      <div class="section-eyebrow">FAQ</div>
+      <h2 class="section-title">Questions</h2>
+
+      <div class="faq-grid">
+        <div class="faq-item">
+          <h3>Does Pixivera integrate with delivery platform systems?</h3>
+          <p>
+            Pixivera offers an API that can be integrated into any refund workflow.
+            Integration with existing ticketing, CRM, or operations dashboards
+            can be done in a few days.
+          </p>
+        </div>
+
+        <div class="faq-item">
+          <h3>What types of images can Pixivera analyze?</h3>
+          <p>
+            JPEG, PNG, WEBP, and HEIC formats. Any photo submitted through
+            a refund or complaint form can be routed through the Pixivera API.
+          </p>
+        </div>
+
+        <div class="faq-item">
+          <h3>How fast is the detection?</h3>
+          <p>
+            Analysis takes under 30 seconds per image.
+            The verdict is returned via API before a human agent processes the ticket.
+          </p>
+        </div>
+
+        <div class="faq-item">
+          <h3>Can Pixivera detect fraud from the same customer account?</h3>
+          <p>
+            Yes. Pixivera can flag images already seen in previous claims —
+            even if uploaded from a different device or account — through visual similarity matching.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA -->
+  <section class="cta-section">
+    <div class="container">
+      <div class="cta-card">
+        <h2>Ready to Cut Refund Fraud?</h2>
+        <p>
+          Test Pixivera on your own sample images today.
+          No integration required to get started.
+        </p>
+        <div class="cta-buttons">
+          <a class="btn-primary btn-large" href="https://www.pixivera.com">
+            🔍 Start Free on Pixivera
+          </a>
+          <a class="btn-secondary btn-large" href="https://www.pixivera.com">
+            Explore the Platform →
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="container footer-inner">
+    <div>© 2026 Pixivera · Refund fraud detection, AI image analysis, fake photo verification.</div>
+    <div class="footer-links">
+      <a href="https://www.pixivera.com">Home</a>
+      <a href="https://www.pixivera.com">AI Detector</a>
+      <a href="https://www.pixivera.com">Deepfake Checker</a>
+      <a href="https://www.pixivera.com">Document Fraud</a>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
